@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>会说话的ykh</title>
+<style>
+*{
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body{
+  background-color: #f3f3f3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+}
+h2{
+  margin-bottom: 20px;
+}
+#ykhBox{
+  width: 320px;
+  margin-bottom: 20px;
+  cursor: pointer;
+}
+#ykhImg{
+  width: 100%;
+}
+#ykhBox.shake{
+  animation: shake 0.4s;
+}
+@keyframes shake{
+  0%{transform: translateX(0);}
+  25%{transform: translateX(-6px);}
+  50%{transform: translateX(6px);}
+  75%{transform: translateX(-4px);}
+  100%{transform: translateX(0);}
+}
+button{
+  padding: 10px 24px;
+  font-size: 16px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+  <h2>会说话的ykh</h2>
+  <div id="ykhBox">
+    <img id="ykhImg" src="ykh_close.jpg" alt="ykh">
+  </div>
+  <button id="recordBtn">按住说话</button>
+
+<script>
+const ykhImg = document.getElementById('ykhImg');
+const ykhBox = document.getElementById('ykhBox');
+const recordBtn = document.getElementById('recordBtn');
+
+let mediaRecorder;
+let audioBuffer = [];
+let audioCtx;
+
+// 变声播放：音调拉高，模拟卡通声
+async function playChangedSound(blob) {
+  // 浏览器音频上下文懒加载
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  const arrayBuffer = await blob.arrayBuffer();
+  const decodedAudio = await audioCtx.decodeAudioData(arrayBuffer);
+
+  const source = audioCtx.createBufferSource();
+  source.buffer = decodedAudio;
+
+  // 音调/语速调节：>1 声音变尖变快，1.5 左右是汤姆猫感
+  source.playbackRate.value = 1.5;
+
+  // 播放完成回调
+  source.onended = () => {
+    ykhImg.src = "ykh_close.jpg";
+  };
+
+  source.connect(audioCtx.destination);
+  ykhImg.src = "ykh_open.jpg";
+  source.start();
+}
+
+// 按住录音
+recordBtn.onmousedown = async () => {
+  const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  mediaRecorder = new MediaRecorder(audioStream);
+  audioBuffer = [];
+
+  mediaRecorder.ondataavailable = (e) => {
+    audioBuffer.push(e.data);
+  };
+
+  mediaRecorder.onstop = () => {
+    const audioBlob = new Blob(audioBuffer, { type: "audio/wav" });
+    playChangedSound(audioBlob);
+  };
+  mediaRecorder.start();
+};
+
+// 松开停止录音
+recordBtn.onmouseup = () => {
+  mediaRecorder.stop();
+};
+
+// 点击晃动
+ykhBox.onclick = () => {
+  ykhBox.classList.add('shake');
+  setTimeout(() => {
+    ykhBox.classList.remove('shake');
+  }, 400);
+};
+</script>
+</body>
+</html>
